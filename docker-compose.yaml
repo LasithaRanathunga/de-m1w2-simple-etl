@@ -1,0 +1,65 @@
+services:
+
+  mysql:
+    image: mysql:8.0
+    container_name: de-c1w2-mysql
+    restart: unless-stopped
+
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: classicmodels
+
+    ports:
+      - "3306:3306"
+
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./mysql/init:/docker-entrypoint-initdb.d
+
+    networks:
+      - de-network
+
+
+  localstack:
+    image: localstack/localstack:latest
+    container_name: de-c1w2-localstack
+    restart: unless-stopped
+
+    ports:
+      - "4566:4566"
+
+    environment:
+      SERVICES: s3
+      AWS_DEFAULT_REGION: us-east-1
+
+    volumes:
+      - localstack_data:/var/lib/localstack
+      - /var/run/docker.sock:/var/run/docker.sock
+
+    networks:
+      - de-network
+
+
+  jupyter:
+    image: quay.io/jupyter/pyspark-notebook:latest
+    container_name: de-c1w2-jupyter
+    restart: unless-stopped
+
+    ports:
+      - "8888:8888"
+
+    volumes:
+      - ./notebooks:/home/jovyan/work
+
+    networks:
+      - de-network
+
+
+volumes:
+  mysql_data:
+  localstack_data:
+
+
+networks:
+  de-network:
+    driver: bridge
