@@ -53,6 +53,7 @@ services:
 
     volumes:
       - ./notebooks:/home/jovyan/work
+      - ./jobs:/home/jovyan/jobs
 
     networks:
       - de-network
