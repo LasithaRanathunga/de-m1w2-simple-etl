@@ -41,7 +41,10 @@ services:
 
 
   jupyter:
-    image: quay.io/jupyter/pyspark-notebook:latest
+    build:
+      context: ./jupyter
+      dockerfile: Dockerfile
+
     container_name: de-c1w2-jupyter
     restart: unless-stopped
 
