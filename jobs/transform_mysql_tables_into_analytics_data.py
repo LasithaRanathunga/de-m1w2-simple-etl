@@ -13,6 +13,36 @@ spark = (
 
 
 # -----------------------------------------------------------------------------
+# LocalStack S3 configuration
+# -----------------------------------------------------------------------------
+
+spark.conf.set(
+    "spark.hadoop.fs.s3a.endpoint",
+    "http://localstack:4566",
+)
+
+spark.conf.set(
+    "spark.hadoop.fs.s3a.access.key",
+    "test",
+)
+
+spark.conf.set(
+    "spark.hadoop.fs.s3a.secret.key",
+    "test",
+)
+
+spark.conf.set(
+    "spark.hadoop.fs.s3a.path.style.access",
+    "true",
+)
+
+spark.conf.set(
+    "spark.hadoop.fs.s3a.connection.ssl.enabled",
+    "false",
+)
+
+
+# -----------------------------------------------------------------------------
 # MySQL JDBC configuration
 # -----------------------------------------------------------------------------
 
@@ -41,13 +71,9 @@ def read_mysql_table(table_name):
 
 
 customers = read_mysql_table("customers")
-
 orders = read_mysql_table("orders")
-
 orderdetails = read_mysql_table("orderdetails")
-
 products = read_mysql_table("products")
-
 productlines = read_mysql_table("productlines")
 
 
@@ -135,8 +161,6 @@ dim_locations = spark_sql_query(
 )
 
 
-# The original Glue job uses the output of dim_locations
-# as the "location" table in the fact_orders transformation.
 dim_locations.createOrReplaceTempView("location")
 
 
@@ -179,7 +203,7 @@ fact_orders = spark_sql_query(
 
 
 # -----------------------------------------------------------------------------
-# Phase 7 output
+# Display transformed data
 # -----------------------------------------------------------------------------
 
 print("dim_customers:")
@@ -193,6 +217,37 @@ dim_locations.show()
 
 print("fact_orders:")
 fact_orders.show()
+
+
+# -----------------------------------------------------------------------------
+# Write Parquet data to LocalStack S3
+# -----------------------------------------------------------------------------
+
+target_path = "s3a://de-c1w2-data-lake/gold"
+
+
+dim_customers.write \
+    .mode("overwrite") \
+    .option("compression", "snappy") \
+    .parquet(f"{target_path}/dim_customers")
+
+
+dim_products.write \
+    .mode("overwrite") \
+    .option("compression", "snappy") \
+    .parquet(f"{target_path}/dim_products")
+
+
+dim_locations.write \
+    .mode("overwrite") \
+    .option("compression", "snappy") \
+    .parquet(f"{target_path}/dim_locations")
+
+
+fact_orders.write \
+    .mode("overwrite") \
+    .option("compression", "snappy") \
+    .parquet(f"{target_path}/fact_orders")
 
 
 # -----------------------------------------------------------------------------
