@@ -19,6 +19,13 @@ services:
     networks:
       - de-network
 
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-proot"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 10s
+
 
   localstack:
     image: localstack/localstack:4.14.0
@@ -38,6 +45,13 @@ services:
 
     networks:
       - de-network
+
+    healthcheck:
+      test: ["CMD", "awslocal", "sts", "get-caller-identity"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 10s
 
 
   jupyter:
@@ -62,6 +76,12 @@ services:
 
     networks:
       - de-network
+
+    depends_on:
+      mysql:
+        condition: service_healthy
+      localstack:
+        condition: service_healthy
 
 
 volumes:
